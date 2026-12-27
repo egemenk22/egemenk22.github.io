@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>İzmir Sahil Yolu</title>
+<meta name="description" content="İzmir'in sahil yolunda Konak'tan Üçkuyular'a gerçekçi sürüş ve zamana karşı yarış.">
+<meta name="theme-color" content="#0b0d10">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="ikon/ikon-192.png">
+<link rel="apple-touch-icon" href="ikon/ikon-192.png">
+<style>
+  :root{color-scheme:dark;--ink:#f3f1ec;--dim:rgba(243,241,236,.62);--line:rgba(243,241,236,.16);--pan:rgba(12,14,18,.74);--red:#e2231a;--amber:#ffc857}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0b0d10;color:var(--ink);font-family:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif;overflow:hidden}
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .hud{position:fixed;pointer-events:none;transition:opacity .25s}
+  .menu .hud,.loading .hud{opacity:0}
+  #gauge{right:18px;bottom:14px;width:min(270px,34vh);height:min(270px,34vh)}
+  #map{left:18px;bottom:16px;width:min(300px,38vw)}
+  #lamps{right:calc(min(270px,34vh) + 26px);bottom:26px;display:flex;gap:8px;font-size:13px;letter-spacing:.04em}
+  #lamps span{padding:4px 9px;border-radius:4px;background:rgba(8,10,13,.5);color:rgba(255,255,255,.28)}
+  #lamps .warn{color:var(--amber)}
+  #lamps .blink{color:#111;background:var(--amber);animation:bl .16s steps(2) infinite}
+  @keyframes bl{50%{opacity:.35}}
+  #place{left:50%;top:9vh;transform:translateX(-50%);font-size:clamp(26px,4vw,44px);font-weight:600;text-shadow:0 2px 18px rgba(0,0,0,.55);opacity:0}
+  #place.in{animation:pl 4.2s ease forwards}
+  @keyframes pl{0%{opacity:0;letter-spacing:.12em}14%{opacity:1;letter-spacing:.02em}78%{opacity:1}100%{opacity:0}}
+  #toast{left:50%;bottom:20vh;transform:translate(-50%,8px);padding:9px 18px;border-radius:6px;background:rgba(8,10,13,.72);font-size:18px;opacity:0;white-space:nowrap}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  .menu #toast.on{opacity:0}
+  #menu,#sonuc{position:fixed;inset:0 auto 0 0;width:min(430px,100%);padding:34px 34px 26px;background:var(--pan);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:18px;overflow:auto;scrollbar-width:thin;transform:translateX(-102%);visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s}
+  .menu:not(.loading) #menu{transform:none;visibility:visible}
+  h1{margin:0;font-size:40px;line-height:1.02;font-weight:700;letter-spacing:-.01em}
+  h1 small{display:block;margin-top:8px;font-size:16px;font-weight:400;letter-spacing:0;color:var(--dim)}
+  .row{display:grid;gap:7px}
+  .row>label,.row>.l{font-size:14px;color:var(--dim)}
+  .seg{display:flex;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .seg button{flex:1;padding:10px 6px;border:0;background:rgba(12,14,18,.85);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+  .seg button:hover{background:rgba(40,44,52,.9)}
+  .seg button[aria-pressed=true]{background:var(--ink);color:#101216}
+  .cars{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .cars button{padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:rgba(12,14,18,.85);color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+  .cars button:first-child{grid-column:1/-1}
+  .cars button:hover{background:rgba(40,44,52,.9)}
+  .cars small{display:block;margin-top:2px;font-size:13px;color:var(--dim)}
+  .cars button[aria-pressed=true]{background:var(--ink);color:#101216}
+  .cars button[aria-pressed=true] small{color:rgba(16,18,22,.7)}
+  .sw{display:flex;gap:10px}
+  .sw button{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+  .sw button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:3px}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  input[type=range]{width:100%;accent-color:var(--ink)}
+  .cta{display:flex;gap:10px}
+  .cta button{flex:1;padding:14px;border:0;border-radius:6px;font:inherit;font-size:19px;font-weight:600;cursor:pointer}
+  #go{background:var(--red);color:#fff}#go:hover{background:#f43a30}
+  #restart{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;font-weight:400}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;border-top:1px solid var(--line);padding-top:16px}
+  dt{color:var(--ink);white-space:nowrap}dd{margin:0;color:var(--dim)}
+  .dip{margin:0;font-size:13px;color:var(--dim)}.dip a{display:inline-block;padding:6px 0;color:var(--ink)}
+  #load{position:fixed;inset:0;display:grid;place-content:center;gap:16px;background:#0b0d10;text-align:center;transition:opacity .6s,visibility .6s;opacity:0;visibility:hidden}
+  .loading #load{opacity:1;visibility:visible}
+  #load b{font-size:30px}#load i{display:block;width:260px;height:3px;background:var(--line)}#load i i{height:3px;width:0;background:var(--red)}
+  #err{max-width:46ch;color:var(--dim);line-height:1.5}
+  #race{background:var(--ink);color:#101216}#race:hover{background:#fff}
+  .cars small:empty{display:none}.cars small+small{color:var(--ink)}.cars button[aria-pressed=true] small+small{color:#101216}
+  #yaris{left:18px;top:16px;padding:12px 16px 10px;border-radius:8px;background:rgba(8,10,13,.52);text-align:left;text-shadow:0 1px 10px rgba(0,0,0,.65);display:none;font-variant-numeric:tabular-nums}
+  .yaris #yaris{display:block}
+  #rSure{font-size:clamp(34px,4.6vw,52px);font-weight:700;line-height:1}
+  #rSure.ceza,.kotu{color:#ff6a5c}.iyi{color:#7fe08a}
+  #rAlt{margin-top:6px;font-size:20px}#rSeri{margin-left:8px;color:var(--amber);font-weight:700}
+  #rYol,#rRek,#rHay{margin-top:4px;font-size:15px;color:rgba(243,241,236,.85)}#rFark{margin-top:8px;font-size:19px;font-weight:600}#rFark:empty{display:none}
+  #rPop{left:50%;top:24vh;transform:translateX(-50%);font-size:24px;font-weight:700;white-space:nowrap;text-shadow:0 1px 10px rgba(0,0,0,.7);opacity:0}
+  #rPop.on{animation:pp 1.5s ease forwards}
+  @keyframes pp{0%{opacity:0}10%{opacity:1}70%{opacity:1}100%{opacity:0}}
+  #sayac{left:50%;top:34vh;transform:translate(-50%,-50%);font-size:clamp(70px,13vw,150px);font-weight:700;text-shadow:0 4px 30px rgba(0,0,0,.6);opacity:0}
+  #sayac.on{animation:pp 1s ease forwards}
+  .menu #place,.menu #rPop,.menu #sayac{visibility:hidden}
+  .menu.sonuc #menu{transform:translateX(-102%);visibility:hidden}
+  .menu.sonuc #sonuc{transform:none;visibility:visible}
+  #sSure{font-size:64px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  #sFark{margin:6px 0 0;color:var(--dim);font-size:16px}
+  #sonuc dl{font-size:17px;gap:9px 18px}#sonuc dt{color:var(--dim)}#sonuc dd{color:var(--ink);text-align:right}
+  #sTekrar{background:var(--red);color:#fff}#sTekrar:hover{background:#f43a30}
+  .cta .ikinci{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;font-weight:400}
+  .dkVar,#cevir{display:none}.dokun .dkVar{display:grid}.dokun .dkYok{display:none}
+  .dk{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  body:not(.menu) .dk{pointer-events:auto}
+  #dDir{left:0;bottom:0;width:38vw;height:62vh}
+  #dDir .halka{position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));width:min(210px,27vw);height:min(92px,24vh);border-radius:99px;border:2px solid rgba(255,255,255,.34);background:rgba(8,10,13,.30)}
+  #dDir .halka::before,#dDir .halka::after{content:'';position:absolute;top:50%;width:11px;height:11px;margin-top:-7px;border:solid rgba(255,255,255,.7);border-width:3px 3px 0 0}
+  #dDir .halka::before{left:16px;transform:rotate(-135deg)}#dDir .halka::after{right:16px;transform:rotate(45deg)}
+  #dDir .topuz{position:absolute;left:50%;top:50%;width:min(80px,21vh);height:min(80px,21vh);border-radius:50%;background:rgba(243,241,236,.50);transform:translate(-50%,-50%)}
+  #dDir .on .topuz{background:rgba(243,241,236,.85)}
+  #dPed{right:0;bottom:0;width:36vw;height:66vh}
+  .pedal{position:absolute;display:grid;place-content:center;border-radius:12px;border:2px solid rgba(255,255,255,.34);background:rgba(8,10,13,.34);font-size:16px;font-weight:600;letter-spacing:.03em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .pedal.on{background:rgba(243,241,236,.80);color:#101216;text-shadow:none}
+  .gaz{right:calc(18px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:min(92px,12vw);height:min(170px,42vh)}
+  .fren{right:calc(30px + min(92px,12vw) + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:min(104px,13vw);height:min(108px,27vh)}
+  .el{right:calc(30px + min(92px,12vw) + env(safe-area-inset-right));bottom:calc(30px + min(108px,27vh) + env(safe-area-inset-bottom));width:min(104px,13vw);height:min(52px,13vh)}
+  #dUst{left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:8px}
+  #dUst button,#cevir button{min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.28);border-radius:8px;background:rgba(8,10,13,.46);color:var(--ink);font:inherit;font-size:15px;touch-action:manipulation}
+  .menu #dUst,.menu #dDir,.menu #dPed{visibility:hidden}
+  .dokun #gauge{right:calc(10px + env(safe-area-inset-right));top:6px;bottom:auto;width:min(200px,42vh);height:min(200px,42vh)}
+  .dokun #lamps{display:none}.dokun #map{left:calc(12px + env(safe-area-inset-left));top:calc(22px + min(170px,34vh));bottom:auto;width:min(190px,19vw)}
+  .dokun #yaris{left:calc(12px + env(safe-area-inset-left));top:10px}.dokun #place{top:calc(62px + env(safe-area-inset-top))}.dokun #toast{bottom:46vh}
+  .dokun .seg button{min-height:42px}
+  @media (max-height:480px){#menu,#sonuc{padding:18px 22px 18px calc(22px + env(safe-area-inset-left));gap:13px}h1{font-size:28px}h1 small{margin-top:4px;font-size:14px}.cta button{padding:12px;font-size:17px}#sSure{font-size:44px}#sonuc dl{order:5}#sonuc .dip{order:6}#yaris{padding:7px 11px}#rSure{font-size:27px}#rAlt{margin-top:3px;font-size:15px}#rYol,#rRek,#rHay{margin-top:1px;font-size:12px}#rFark{margin-top:3px;font-size:14px}#rPop{font-size:19px}#toast{font-size:15px}}
+  @media (orientation:portrait){.dokun:not(.loading) #cevir{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;gap:14px;padding:24px;background:#0b0d10;text-align:center;font-size:26px;font-weight:600;z-index:9}#cevir .kucuk{font-size:16px;font-weight:400;color:var(--dim);max-width:30ch}#cevir button{font-size:17px;padding:0 20px;min-height:48px}}
+  @media (prefers-reduced-motion:reduce){#menu,#sonuc{transition:none}#place.in{animation-duration:3s}}
+</style>
+</head>
+<body class="loading menu">
+<canvas id="c"></canvas>
+<div id="place" class="hud"></div>
+<div id="toast" class="hud"></div>
+<canvas id="map" class="hud" width="300" height="170"></canvas>
+<div id="lamps" class="hud"><span id="lAbs">ABS</span><span id="lEsp">ESP</span></div>
+<canvas id="gauge" class="hud" width="300" height="300"></canvas>
+
+<div id="yaris" class="hud"><div id="rSure">0:00,0</div><div id="rAlt"><span id="rPuan"></span><span id="rSeri"></span></div><div id="rYol"></div><div id="rRek"></div><div id="rHay"></div><div id="rFark"></div></div>
+<div id="rPop" class="hud"></div>
+<div id="sayac" class="hud"></div>
+
+<section id="menu" aria-label="Menü">
+  <h1>İzmir Sahil Yolu<small>Konak'tan Üçkuyular'a</small></h1>
+  <div class="cta"><button id="go">Sürüşe başla</button><button id="restart" hidden>Konak'a dön</button></div>
+  <div class="row"><div class="cta"><button id="race">Zamana karşı yarış</button></div><p class="dip" id="raceNot"></p></div>
+  <div class="row"><span class="l"><span id="carName"></span>, <span id="carSpec"></span></span><div class="cars" id="mCar"></div></div>
+  <div class="row"><span class="l">Renk: <span id="colName"></span></span><div class="sw" id="mCol"></div></div>
+  <div class="row"><span class="l">Günün saati</span><div class="seg" id="mTime"></div></div>
+  <div class="row"><span class="l">Trafik</span><div class="seg" id="mTr"></div></div>
+  <div class="row"><span class="l">Rekor hayaleti: yarışta en iyi turunu yolda gösterir</span><div class="seg" id="mHay"></div></div>
+  <div class="row"><span class="l">Grafik kalitesi</span><div class="seg" id="mQ"></div></div>
+  <div class="row"><label for="vol">Ses</label><input id="vol" type="range" min="0" max="1" step=".05"></div>
+  <dl class="dkYok">
+    <dt>W A S D / oklar</dt><dd>gaz, fren, direksiyon (dururken fren: geri vites)</dd>
+    <dt>Boşluk</dt><dd>el freni</dd>
+    <dt>C</dt><dd>kamera, fareyle sürükle: etrafa bak, B: arkaya bak</dd>
+    <dt>X</dt><dd>sürüş modu</dd>
+    <dt>V</dt><dd>araba değiştir</dd>
+    <dt>T</dt><dd>ESP açık, Sport, kapalı</dd>
+    <dt>M, Q, E</dt><dd>otomatik/manuel, vites küçült, büyüt</dd>
+    <dt>N, L, H</dt><dd>saat, farlar, korna</dd>
+    <dt>R, Esc</dt><dd>yola dön, menü</dd>
+    <dt>Gamepad</dt><dd>RT gaz, LT fren, sol çubuk direksiyon</dd>
+  </dl>
+  <dl class="dkVar">
+    <dt>Sol taraf</dt><dd>parmağını koy, sağa sola kaydır: direksiyon</dd>
+    <dt>GAZ, FREN, EL</dt><dd>sağ altta (dururken fren: geri vites, EL: el freni)</dd>
+    <dt>Ortayı sürükle</dt><dd>etrafa bak</dd>
+    <dt>Oyun yavaşsa</dt><dd>grafik kalitesini Düşük yap, trafiği azalt</dd>
+  </dl>
+  <p class="dip">Oyundaki arabalar, adları ve amblemleri hayal ürünüdür. Gerçek trafikte kurallara ve hız sınırlarına uy.</p>
+  <p class="dip">Fotoğraf dokuları ve gökyüzü: Poly Haven (CC0). 3B kütüphanesi: three.js (MIT). <a href="gizlilik.html">Gizlilik politikası</a></p>
+</section>
+<section id="sonuc" aria-label="Yarış sonucu">
+  <h1 id="sBas">Üçkuyular'a vardın<small id="sAraba"></small></h1>
+  <div><div id="sSure"></div><p id="sFark"></p></div>
+  <dl id="sListe"></dl>
+  <div class="cta"><button id="sTekrar">Tekrar yarış</button><button id="sMenu" class="ikinci">Menü</button></div>
+  <div class="cta"><button id="sKopya" class="ikinci">Sonucu kopyala</button></div>
+  <p class="dip">Rekorlar yalnızca bu cihazda saklanır.</p>
+</section>
+<div id="load"><b>İzmir hazırlanıyor</b><i><i id="bar"></i></i><div id="err"></div></div>
+
+<script type="module">
+  const err = m => { document.getElementById('err').textContent = m; };
+  try {
+    window.THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js');
+    for (const f of ['core', 'doku', 'path', 'specs', 'physics', 'car', 'cars', 'world', 'traffic', 'audio', 'post', 'yaris', 'dokunmatik', 'main', 'uygulama'])
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/' + f + '.js'; s.onload = ok; s.onerror = () => no(new Error('js/' + f + '.js yüklenemedi')); document.head.append(s); });
+    await G.start(); G.uygulama();
+  } catch (e) {
+    console.error(e);
+    err(window.THREE ? 'Oyun başlatılamadı: ' + e.message : '3B kütüphanesi indirilemedi. İlk açılışta internet gerekir, bağlantını kontrol edip oyunu yeniden aç.');
+  }
+</script>
+</body>
+</html>

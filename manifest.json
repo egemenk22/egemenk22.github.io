@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "İzmir Sahil Yolu",
+  "short_name": "Sahil Yolu",
+  "description": "İzmir'in sahil yolunda Konak'tan Üçkuyular'a gerçekçi sürüş ve zamana karşı yarış.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "categories": ["games"],
+  "icons": [
+    { "src": "ikon/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/ikon-maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
