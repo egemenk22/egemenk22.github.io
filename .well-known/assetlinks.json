@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.egemenk22.sahilyolu",
+        "sha256_cert_fingerprints": ["D7:DE:93:A2:DE:32:27:D6:A4:62:00:60:35:2E:B5:9E:96:DF:39:5D:D0:9D:57:C7:FA:C8:B6:1C:D0:F0:6B:9F"]
+      }
+    }]
